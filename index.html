@@ -458,7 +458,7 @@ body{font-size:17px}
 .stufen.einspaltig .stufe.on::before{border:7px solid var(--accent)}
 /* Reiter als Unterstreichung */
 .tabs{gap:4px;border-bottom:1px solid var(--line)}
-.tab{border:0;border-radius:0;background:none;padding:12px 12px 10px;min-height:44px;color:var(--muted);font-weight:600;box-shadow:inset 0 -3px 0 transparent}
+.tab{border:0;border-radius:0;background:none;padding:12px 4px 10px;font-size:.88rem;flex:1 1 auto;min-height:44px;color:var(--muted);font-weight:600;box-shadow:inset 0 -3px 0 transparent}
 .tab.on{background:none;color:var(--ink);box-shadow:inset 0 -3px 0 var(--gold)}
 /* Eingaben: Linie statt Kasten */
 input,select{border:0;border-bottom:2px solid var(--line);border-radius:0;background:transparent;font-size:1.15rem;padding:12px 2px}
@@ -466,6 +466,17 @@ input:focus,select:focus{outline:none;border-bottom-color:var(--gold)}
 .leise{min-height:44px}
 .ende{width:44px;height:44px;flex:none}
 .wrap{padding-bottom:110px}
+
+/* Endkontrolle */
+.st.jetzt{animation:perle 1.4s infinite}
+@keyframes perle{50%{transform:scale(1.6)}}
+@keyframes puls{50%{transform:scale(1.02)}}
+.spielkopf .sterne{flex:1 1 0;min-width:0}
+.spielkopf .st{margin:0 3px;width:13px;height:13px}
+.spielkopf .pkte{flex:none;min-width:0;white-space:nowrap}
+body{font-variant-numeric:lining-nums}
+body{padding-bottom:64px}
+.musik-tipp span{background:color-mix(in srgb,var(--bg) 90%,transparent);padding:3px 9px 4px;border-radius:12px;box-shadow:0 1px 6px rgba(0,0,0,.08)}
 </style>
 </head>
 <body>
@@ -1055,8 +1066,8 @@ const AHN = id => { if(!KREIS) kreisBerechnen(); return !KREIS.has(id); };
 const normal = p => !AHN(p.a) && !AHN(p.b);
 const STUFEN = {
   einfach: { name:"Einfach",  text:"Eltern, Geschwister, Großeltern",   punkte:1, f:p => normal(p) && P[p.a].kern && p.score <= GRENZEN.einfachBis },
-  mittel:  { name:"Mittel",   text:"Onkel, Cousinen, Schwiegerfamilie",  punkte:2, f:p => normal(p) && !(P[p.a].kern && p.score <= GRENZEN.einfachBis) && p.score <= GRENZEN.mittelBis },
-  schwer:  { name:"Schwer",   text:"Großonkel, Cousins 2. Grades",   punkte:3, f:p => normal(p) && p.score > GRENZEN.mittelBis && p.score <= GRENZEN.schwerBis },
+  mittel:  { name:"Mittel",   text:"Cousins, Großonkel, Schwiegerfamilie",  punkte:2, f:p => normal(p) && !(P[p.a].kern && p.score <= GRENZEN.einfachBis) && p.score <= GRENZEN.mittelBis },
+  schwer:  { name:"Schwer",   text:"Onkel und Cousins 2. Grades",   punkte:3, f:p => normal(p) && p.score > GRENZEN.mittelBis && p.score <= GRENZEN.schwerBis },
   experte: { name:"Experte",  text:"Lange Wege durch die Familie",      punkte:5, f:p => normal(p) && p.score > GRENZEN.schwerBis },
   ahnen:   { name:"Ahnen",    text:"Urgroßeltern, ältere Ahnen und ihre Zweige", punkte:3, spezial:true, f:p => AHN(p.b) && P[p.a].kern },
 };
@@ -1855,7 +1866,7 @@ function bestenliste(stufe){
 function beispiel(begriffe){
   const passt = ALLE.filter(p => begriffe.includes(p.nom));
   if(!passt.length) return "";
-  const p = passt.find(x => x.a === ICH) || passt.find(x => P[x.a].kern) || passt[0];
+  const p = passt.find(x => x.a === ICH && normal(x)) || passt.find(x => P[x.a].kern && normal(x)) || passt.find(normal) || passt.find(x => x.a === ICH) || passt[0];
   return `<span class="bsp">Bei euch: ${esc(N(p.b))} ${ist(p.b)} ${esc(mitArt(p.nom, P[p.b].g, true))} von ${esc(N(p.a))}.</span>`;
 }
 function begriff(titel, def, begriffe, merk){
@@ -1945,6 +1956,7 @@ function regeln(){
         <dt>Schwer</dt><dd>Über mehrere Ecken. Onkel 2. Grades, Cousins 2. Grades, ihre Partner.</dd>
         <dt>Experte</dt><dd>Die längsten Wege im Stammbaum. Gegenschwiegereltern, Onkel 3. Grades, Schwippschwager in spe.</dd>
       </dl>
+      <p class="small">Einfach bis Experte fragen nur nach dem <b>Familienkreis</b>: Ann-Christins Großeltern mit allen ihren Geschwistern, deren Kindern, Enkeln und so weiter, samt Partnern. Das sind ${zahl(Object.keys(P).filter(id => sichtbar(id) && !AHN(id)).length)} Menschen.</p>
       <p class="small"><b>Ahnen-Spezial:</b> Eine eigene Spielart für Urgroßeltern, alle, die noch weiter oben im Stammbaum stehen, und die alten Seitenzweige, die nicht von Ann-Christins Urgroßeltern abstammen. Die kennt kaum jemand, darum kommen sie nicht in Einfach bis Experte, auch nicht in Gemischt oder die Familienrunde. Jede richtige Antwort bringt ${STUFEN.ahnen.punkte} Punkte.</p>
       <p class="small"><button class="back" data-a="technik" style="font-style:italic;text-decoration:underline;margin:0;font-size:.85rem">Wie die Stufen genau berechnet werden</button></p>
     </div>
@@ -3011,13 +3023,13 @@ function technik(){
       </ul>
       <p class="small" style="margin-top:12px">Danach wird jedes Paar <b>genau einer</b> Stufe zugeordnet:</p>
       <ul class="list small">
-        <li><span><b>Einfach</b><br><span class="muted">Fragende Person aus der Kernfamilie, Entfernung 1 bis ${GRENZEN.einfachBis}</span></span><span class="r">${zahl(z[0].n)} Paare</span></li>
-        <li><span><b>Mittel</b><br><span class="muted">Entfernung 1 bis ${GRENZEN.mittelBis}, alles was nicht „Einfach“ ist</span></span><span class="r">${zahl(z[1].n)} Paare</span></li>
-        <li><span><b>Schwer</b><br><span class="muted">Entfernung ${GRENZEN.mittelBis+1} bis ${GRENZEN.schwerBis}</span></span><span class="r">${zahl(z[2].n)} Paare</span></li>
-        <li><span><b>Experte</b><br><span class="muted">Entfernung ab ${GRENZEN.schwerBis+1}</span></span><span class="r">${zahl(z[3].n)} Paare</span></li>
+        <li><span><b>Einfach</b><br><span class="muted">Fragende Person aus der Kernfamilie, Entfernung 1 bis ${GRENZEN.einfachBis}, nur Familienkreis</span></span><span class="r">${zahl(z[0].n)} Paare</span></li>
+        <li><span><b>Mittel</b><br><span class="muted">Entfernung 1 bis ${GRENZEN.mittelBis}, alles was nicht „Einfach“ ist, nur Familienkreis</span></span><span class="r">${zahl(z[1].n)} Paare</span></li>
+        <li><span><b>Schwer</b><br><span class="muted">Entfernung ${GRENZEN.mittelBis+1} bis ${GRENZEN.schwerBis}, nur Familienkreis</span></span><span class="r">${zahl(z[2].n)} Paare</span></li>
+        <li><span><b>Experte</b><br><span class="muted">Entfernung ab ${GRENZEN.schwerBis+1}, nur Familienkreis</span></span><span class="r">${zahl(z[3].n)} Paare</span></li>
         <li><span><b>Ahnen</b><br><span class="muted">Urgroßeltern, ältere Ahnen und alte Seitenzweige, gefragt aus Sicht der Kernfamilie</span></span><span class="r">${zahl(z[4].n)} Paare</span></li>
       </ul>
-      <p class="small muted" style="margin-top:8px">Darum kann „Vater“ auch in Mittel vorkommen: eine Frage wie „Was ist Hans Werner für Tim?“ wird aus Tims Sicht gestellt, und Tim gehört nicht zur Kernfamilie.</p>
+      <p class="small muted" style="margin-top:8px">Darum kann „Vater“ auch in Mittel vorkommen: eine Frage wie „Was ist Werner für Tim?“ wird aus Tims Sicht gestellt, und Tim gehört nicht zur Kernfamilie.</p>
     </div>
 
     <div class="card rules">
