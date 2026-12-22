@@ -1038,16 +1038,27 @@ function beziehung(a, b){
    Ehe kostet +1, Partnerschaft ohne Trauschein +2 (Schwiegereltern, Schwager usw. zählen 2, "in spe" 3).
    Jede Frage landet in genau einer Stufe. */
 const GRENZEN = { einfachBis:3, mittelBis:4, schwerBis:6 };
-// Ahnen: Urgroßeltern und alles weiter oben (von Ann-Christin aus gesehen). Die kennt kaum jemand,
+// Ahnen: Urgroßeltern und alles weiter oben sowie die alten Seitenzweige (von Ann-Christin aus gesehen). Die kennt kaum jemand,
 // darum kommen sie nur in den Spezialmodus "Ahnen" und nicht in Einfach bis Experte.
-const AHN = id => P[id].gen <= -3;
+// Familienkreis: alle Nachkommen der Urgroßeltern von ICH, samt Partnern. Wer außerhalb steht
+// (Urgroßeltern und älter, alte Seitenzweige aus dem Raidt-Stammbaum), kommt nur im Ahnen-Modus vor.
+let KREIS = null;
+function kreisBerechnen(){
+  KREIS = new Set();
+  const urgross = []; const hoch = (id, d) => (P[id].eltern || []).forEach(e => { if(!P[e]) return; if(d === 3) urgross.push(e); else hoch(e, d + 1); });
+  hoch(ICH, 1);
+  const rein = id => { if(KREIS.has(id)) return; KREIS.add(id); kinderVon(id).forEach(rein); };
+  urgross.forEach(u => kinderVon(u).forEach(rein));
+  [...KREIS].forEach(id => P[id].partner.forEach(q => KREIS.add(q.id)));
+}
+const AHN = id => { if(!KREIS) kreisBerechnen(); return !KREIS.has(id); };
 const normal = p => !AHN(p.a) && !AHN(p.b);
 const STUFEN = {
   einfach: { name:"Einfach",  text:"Eltern, Geschwister, Großeltern",   punkte:1, f:p => normal(p) && P[p.a].kern && p.score <= GRENZEN.einfachBis },
   mittel:  { name:"Mittel",   text:"Onkel, Cousinen, Schwiegerfamilie",  punkte:2, f:p => normal(p) && !(P[p.a].kern && p.score <= GRENZEN.einfachBis) && p.score <= GRENZEN.mittelBis },
   schwer:  { name:"Schwer",   text:"Großonkel, Cousins 2. Grades",   punkte:3, f:p => normal(p) && p.score > GRENZEN.mittelBis && p.score <= GRENZEN.schwerBis },
   experte: { name:"Experte",  text:"Lange Wege durch die Familie",      punkte:5, f:p => normal(p) && p.score > GRENZEN.schwerBis },
-  ahnen:   { name:"Ahnen",    text:"Urgroßeltern und noch weiter zurück", punkte:3, spezial:true, f:p => AHN(p.b) && P[p.a].kern },
+  ahnen:   { name:"Ahnen",    text:"Urgroßeltern, ältere Ahnen und ihre Zweige", punkte:3, spezial:true, f:p => AHN(p.b) && P[p.a].kern },
 };
 const normaleStufen = () => Object.keys(STUFEN).filter(k => !STUFEN[k].spezial);
 const stufeVon = p => Object.keys(STUFEN).find(k => STUFEN[k].f(p));
@@ -1326,7 +1337,7 @@ function start(){
 /* ---------- Der Weg zum Spiel: Name, Spielart, Schwierigkeit, Los ---------- */
 const MODI = {
   klassik: { name:"Verwandtschafts-Quiz", sym:"◎", text:"Der Klassiker. Zehn Fragen quer durch die lebende Familie, in vier Stufen von leicht bis knifflig." },
-  ahnen:   { name:"Ahnen-Spezial",        sym:"❦", text:"Eine Reise zu den Wurzeln: Urgroßeltern und noch weiter zurück. Das weiß kaum jemand, und genau das ist der Reiz." },
+  ahnen:   { name:"Ahnen-Spezial",        sym:"❦", text:"Eine Reise zu den Wurzeln: Urgroßeltern, die Generationen davor und die alten Zweige aus dem Raidt-Stammbaum. Das weiß kaum jemand, und genau das ist der Reiz." },
 };
 let W = { name:store.get("lq_name", ""), modus:store.get("lq_modus", "klassik"), stufe:store.get("lq_stufe", "einfach") };
 if(!MODI[W.modus]) W.modus = "klassik";
@@ -1934,7 +1945,7 @@ function regeln(){
         <dt>Schwer</dt><dd>Über mehrere Ecken. Onkel 2. Grades, Cousins 2. Grades, ihre Partner.</dd>
         <dt>Experte</dt><dd>Die längsten Wege im Stammbaum. Gegenschwiegereltern, Onkel 3. Grades, Schwippschwager in spe.</dd>
       </dl>
-      <p class="small"><b>Ahnen-Spezial:</b> Eine eigene Spielart für Urgroßeltern und alle, die noch weiter oben im Stammbaum stehen. Die kennt kaum jemand, darum kommen sie nicht in Einfach bis Experte, auch nicht in Gemischt oder die Familienrunde. Jede richtige Antwort bringt ${STUFEN.ahnen.punkte} Punkte.</p>
+      <p class="small"><b>Ahnen-Spezial:</b> Eine eigene Spielart für Urgroßeltern, alle, die noch weiter oben im Stammbaum stehen, und die alten Seitenzweige, die nicht von Ann-Christins Urgroßeltern abstammen. Die kennt kaum jemand, darum kommen sie nicht in Einfach bis Experte, auch nicht in Gemischt oder die Familienrunde. Jede richtige Antwort bringt ${STUFEN.ahnen.punkte} Punkte.</p>
       <p class="small"><button class="back" data-a="technik" style="font-style:italic;text-decoration:underline;margin:0;font-size:.85rem">Wie die Stufen genau berechnet werden</button></p>
     </div>
 
@@ -3004,7 +3015,7 @@ function technik(){
         <li><span><b>Mittel</b><br><span class="muted">Entfernung 1 bis ${GRENZEN.mittelBis}, alles was nicht „Einfach“ ist</span></span><span class="r">${zahl(z[1].n)} Paare</span></li>
         <li><span><b>Schwer</b><br><span class="muted">Entfernung ${GRENZEN.mittelBis+1} bis ${GRENZEN.schwerBis}</span></span><span class="r">${zahl(z[2].n)} Paare</span></li>
         <li><span><b>Experte</b><br><span class="muted">Entfernung ab ${GRENZEN.schwerBis+1}</span></span><span class="r">${zahl(z[3].n)} Paare</span></li>
-        <li><span><b>Ahnen</b><br><span class="muted">Urgroßeltern und weiter oben, gefragt aus Sicht der Kernfamilie</span></span><span class="r">${zahl(z[4].n)} Paare</span></li>
+        <li><span><b>Ahnen</b><br><span class="muted">Urgroßeltern, ältere Ahnen und alte Seitenzweige, gefragt aus Sicht der Kernfamilie</span></span><span class="r">${zahl(z[4].n)} Paare</span></li>
       </ul>
       <p class="small muted" style="margin-top:8px">Darum kann „Vater“ auch in Mittel vorkommen: eine Frage wie „Was ist Hans Werner für Tim?“ wird aus Tims Sicht gestellt, und Tim gehört nicht zur Kernfamilie.</p>
     </div>
