@@ -645,8 +645,8 @@ const PERSONEN = [
   { id:"r_antoniemueller", name:"Antonie Müller (geb. Bühler)", g:"w", verstorben:true },
   { id:"r_walterm", name:"Walter Müller", g:"m", eltern:["r_karlmueller","r_antoniemueller"], verstorben:true },
   { id:"r_hildegardm", name:"Hildegard Müller", g:"w", verstorben:true },
-  { id:"r_volkerm", name:"Volker Müller", g:"m", eltern:["r_walterm","r_hildegardm"] },
-  { id:"r_rainer", name:"Rainer Müller", g:"m", eltern:["r_walterm","r_hildegardm"] },
+  { id:"r_thomasm", name:"Thomas Müller", g:"m", eltern:["r_walterm","r_hildegardm"] },
+  { id:"r_burkhard", name:"Burkhard Müller", g:"m", eltern:["r_walterm","r_hildegardm"] },
   { id:"r_karlm", name:"Karl Müller (jun.)", g:"m", eltern:["r_karlmueller","r_antoniemueller"], verstorben:true },
   { id:"r_annerose", name:"Anne-Rose Müller", g:"w" },
   { id:"r_christina", name:"Christina Müller", g:"w", eltern:["r_karlm","r_annerose"] },
@@ -664,8 +664,9 @@ const PERSONEN = [
   { id:"r_hariolf", name:"Hariolf Raidt", g:"m", eltern:["r_franz1896","r_melanie"], verstorben:true },
   { id:"r_rosa", name:"Rosa Raidt", g:"w" },
   { id:"r_sabine", name:"Sabine Raidt", g:"w" },
-  { id:"r_bettina", name:"Bettina Raidt", g:"w", eltern:["r_hariolf","r_rosa"] },
-  { id:"r_melanieraidt", name:"Melanie Raidt", g:"w", eltern:["r_bettina"] },
+  { id:"r_bettina", name:"Bettina Stangl (geb. Raidt)", g:"w", eltern:["r_hariolf","r_rosa"] },
+  { id:"r_josefstangl", name:"Josef Stangl", g:"m" },
+  { id:"r_melanieraidt", name:"Melanie Stangl", g:"w", eltern:["r_bettina","r_josefstangl"] },
   { id:"r_susanne", name:"Susanne Raidt", g:"w", eltern:["r_hariolf","r_rosa"] },
   { id:"r_andreas", name:"Andreas Raidt", g:"m", eltern:["r_hariolf","r_rosa"] },
   { id:"r_carine", name:"Carine Raidt", g:"w" },
@@ -855,7 +856,7 @@ const PARTNER = [
   ["heinzjuergen","elke",true],
   ["barbara","gerd",true],
   // Familie Raidt
-  ["r_xaver","r_elisabethreichel",true],["r_konrad","r_elisabethfanoni",true],["r_adolf1802","r_nanette",true],["r_elise","r_rschnitzler",true],["r_anna1833","r_moriz1829",true],["r_gustav","r_emilieholzherr",true],["r_franz1859","r_annawagner",true],["r_anna1864","r_gbentele",true],["r_franz1896","r_melanie",true],["r_rosemarie","r_siegfried",true],["r_karlmueller","r_antoniemueller",true],["r_brigitte","r_herberteitel",true],["r_joachimso","r_erikaso",true],["r_juliaso","r_tianbo",true],["r_simonso","r_marieso",true],["r_angelika","r_achim",true],["r_regine","r_volker",true],["r_hariolf","r_rosa",true],["r_hariolf","r_sabine",true],["r_andreas","r_carine",true],["r_walterm","r_hildegardm",true],["r_karlm","r_annerose",true],["r_hartmutm","r_liz",true],["r_martin","r_vanessa",true],["r_markus","r_angelikab",true],["r_erwin","r_annaweiss",true],["r_ludwig","r_johanna",true],["r_gerold","r_claragrimm",true],["r_gustav1898","r_franziskalazarus",true],["r_thilde","r_hermannkirsner",true],["r_gertrudbentele","r_josefries",true],["r_clarap","r_antonbuehler",true],["r_agnesp","r_antonbundschu",true],["r_hedwigp","r_augustkappes",true],["r_berthap","r_albertschiller",true],["r_hansp","r_dora",true],["r_bernhardb","r_manja",true],["r_franziskab","r_gregorsekler",true],["r_ottmarb","r_mariamichels",true],["r_mariab","r_maxrochlitz",true],["r_paul","r_olga",true],["r_moriz1889","r_edeltraut",true],["r_reinhard","r_mariathuer",true],["r_lotte","r_ottosteidle",true],["r_antonie","r_ottowirmer",true],["r_eckard","r_clararaidt",true],["r_antons","r_theres",true],["r_gertruds","r_fritzpechmann",true],
+  ["r_xaver","r_elisabethreichel",true],["r_konrad","r_elisabethfanoni",true],["r_adolf1802","r_nanette",true],["r_elise","r_rschnitzler",true],["r_anna1833","r_moriz1829",true],["r_gustav","r_emilieholzherr",true],["r_franz1859","r_annawagner",true],["r_anna1864","r_gbentele",true],["r_franz1896","r_melanie",true],["r_rosemarie","r_siegfried",true],["r_karlmueller","r_antoniemueller",true],["r_brigitte","r_herberteitel",true],["r_joachimso","r_erikaso",true],["r_juliaso","r_tianbo",true],["r_simonso","r_marieso",true],["r_angelika","r_achim",true],["r_regine","r_volker",true],["r_hariolf","r_rosa",true],["r_hariolf","r_sabine",true],["r_andreas","r_carine",true],["r_walterm","r_hildegardm",true],["r_karlm","r_annerose",true],["r_hartmutm","r_liz",true],["r_martin","r_vanessa",true],["r_markus","r_angelikab",true],["r_bettina","r_josefstangl",true],["r_erwin","r_annaweiss",true],["r_ludwig","r_johanna",true],["r_gerold","r_claragrimm",true],["r_gustav1898","r_franziskalazarus",true],["r_thilde","r_hermannkirsner",true],["r_gertrudbentele","r_josefries",true],["r_clarap","r_antonbuehler",true],["r_agnesp","r_antonbundschu",true],["r_hedwigp","r_augustkappes",true],["r_berthap","r_albertschiller",true],["r_hansp","r_dora",true],["r_bernhardb","r_manja",true],["r_franziskab","r_gregorsekler",true],["r_ottmarb","r_mariamichels",true],["r_mariab","r_maxrochlitz",true],["r_paul","r_olga",true],["r_moriz1889","r_edeltraut",true],["r_reinhard","r_mariathuer",true],["r_lotte","r_ottosteidle",true],["r_antonie","r_ottowirmer",true],["r_eckard","r_clararaidt",true],["r_antons","r_theres",true],["r_gertruds","r_fritzpechmann",true],
 ];
 
 // Paare, zwischen denen das Quiz bewusst KEINE Beziehung abfragen soll
