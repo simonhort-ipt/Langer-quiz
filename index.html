@@ -504,7 +504,7 @@ const SERIE_AB = 3;                    // ab so vielen richtigen Antworten in Fo
    - eltern: ["id1","id2"]  (ein oder zwei Elternteile)
    - geschwisterVon: "id"   (wenn die Eltern unbekannt sind)
    - verstorben: true       (Fragen dann mit "war")
-   - kern: true             (Kernfamilie, für die Stufe "Einfach")
+   - kern: true             (Kernfamilie: aus ihrer Sicht fragen "Einfach", "Mittel" und "Ahnen")
    - versteckt: true        (Platzhalter, wird nie abgefragt)
    Paare kommen unten in PARTNER: ["id1","id2", verheiratet true/false]
    ===================================================================== */
@@ -1048,8 +1048,10 @@ function beziehung(a, b){
 /* Schwierigkeit: Jede Beziehung bekommt eine Distanz ("score").
    Blutsverwandte: Schritte nach oben bis zum gemeinsamen Vorfahren + Schritte nach unten.
    Ehe kostet +1, Partnerschaft ohne Trauschein +2 (Schwiegereltern, Schwager usw. zählen 2, "in spe" 3).
-   Jede Frage landet in genau einer Stufe. */
-const GRENZEN = { einfachBis:3, mittelBis:4, schwerBis:6 };
+   Jede Frage landet in höchstens einer Stufe. */
+// Einfach und Mittel fragen aus Sicht der Kernfamilie, Schwer aus Sicht aller anderen. Experte sind die längsten Wege, egal von wem aus.
+// Schwer beginnt bei schwerAb, damit dort keine Fragen wie "Vater" oder "Ehefrau" vorkommen (die werden nur in der Kernfamilie gefragt).
+const GRENZEN = { einfachBis:3, schwerAb:3, schwerBis:6 };
 // Ahnen: Urgroßeltern und alles weiter oben sowie die alten Seitenzweige (von Ann-Christin aus gesehen). Die kennt kaum jemand,
 // darum kommen sie nur in den Spezialmodus "Ahnen" und nicht in Einfach bis Experte.
 // Familienkreis: alle Nachkommen der Urgroßeltern von ICH, samt Partnern. Wer außerhalb steht
@@ -1067,8 +1069,8 @@ const AHN = id => { if(!KREIS) kreisBerechnen(); return !KREIS.has(id); };
 const normal = p => !AHN(p.a) && !AHN(p.b);
 const STUFEN = {
   einfach: { name:"Einfach",  text:"Eltern, Geschwister, Großeltern",   punkte:1, f:p => normal(p) && P[p.a].kern && p.score <= GRENZEN.einfachBis },
-  mittel:  { name:"Mittel",   text:"Cousins, Großonkel, Schwiegerfamilie",  punkte:2, f:p => normal(p) && !(P[p.a].kern && p.score <= GRENZEN.einfachBis) && p.score <= GRENZEN.mittelBis },
-  schwer:  { name:"Schwer",   text:"Onkel und Cousins 2. Grades",   punkte:3, f:p => normal(p) && p.score > GRENZEN.mittelBis && p.score <= GRENZEN.schwerBis },
+  mittel:  { name:"Mittel",   text:"Cousins, Großonkel und weiter, von uns aus",  punkte:2, f:p => normal(p) && P[p.a].kern && p.score > GRENZEN.einfachBis && p.score <= GRENZEN.schwerBis },
+  schwer:  { name:"Schwer",   text:"Quer durch die ganze Verwandtschaft",   punkte:3, f:p => normal(p) && !P[p.a].kern && p.score >= GRENZEN.schwerAb && p.score <= GRENZEN.schwerBis },
   experte: { name:"Experte",  text:"Lange Wege durch die Familie",      punkte:5, f:p => normal(p) && p.score > GRENZEN.schwerBis },
   ahnen:   { name:"Ahnen",    text:"Urgroßeltern, ältere Ahnen und ihre Zweige", punkte:3, spezial:true, f:p => AHN(p.b) && P[p.a].kern },
 };
@@ -1952,10 +1954,10 @@ function regeln(){
     <div class="card rules">
       <h3>Die vier Stufen und der Ahnen-Modus</h3>
       <dl>
-        <dt>Einfach</dt><dd>Die engste Familie, gefragt aus Sicht der Kernfamilie. Zum Beispiel Eltern, Geschwister, Großeltern, Onkel.</dd>
-        <dt>Mittel</dt><dd>Eine Ecke weiter. Cousins, Großonkel, Schwiegerfamilie, angeheiratete Tanten.</dd>
-        <dt>Schwer</dt><dd>Über mehrere Ecken. Onkel 2. Grades, Cousins 2. Grades, ihre Partner.</dd>
-        <dt>Experte</dt><dd>Die längsten Wege im Stammbaum. Gegenschwiegereltern, Onkel 3. Grades, Schwippschwager in spe.</dd>
+        <dt>Einfach</dt><dd>Die engste Familie, gefragt aus Sicht der Kernfamilie: Ann-Christin, Simon, Paul, Jochen und Ursula. Zum Beispiel Eltern, Geschwister, Großeltern, Onkel.</dd>
+        <dt>Mittel</dt><dd>Mehrere Ecken weiter, aber immer noch aus Sicht der Kernfamilie. Cousins, Großonkel, angeheiratete Tanten, Onkel und Cousins 2. Grades.</dd>
+        <dt>Schwer</dt><dd>Jetzt fragt nicht mehr die Kernfamilie, sondern der Rest der Verwandtschaft (ohne Ahnen). Zum Beispiel: Was ist Karl Erich für Tim? Ganz nahe Beziehungen wie Vater oder Ehefrau kommen hier nicht vor.</dd>
+        <dt>Experte</dt><dd>Die längsten Wege im Stammbaum, egal von wem aus. Gegenschwiegereltern, Onkel 3. Grades, Schwippschwager in spe.</dd>
       </dl>
       <p class="small">Einfach bis Experte fragen nur nach dem <b>Familienkreis</b>: Ann-Christins Großeltern mit allen ihren Geschwistern, deren Kindern, Enkeln und so weiter, samt Partnern. Das sind ${zahl(Object.keys(P).filter(id => sichtbar(id) && !AHN(id)).length)} Menschen.</p>
       <p class="small"><b>Ahnen-Spezial:</b> Eine eigene Spielart für Urgroßeltern, alle, die noch weiter oben im Stammbaum stehen, und die alten Seitenzweige, die nicht von Ann-Christins Urgroßeltern abstammen. Die kennt kaum jemand, darum kommen sie nicht in Einfach bis Experte, auch nicht in Gemischt oder die Familienrunde. Jede richtige Antwort bringt ${STUFEN.ahnen.punkte} Punkte.</p>
@@ -2932,10 +2934,10 @@ function check(){
 function selbsttest(){
   const fehler = [], warn = [];
   const ids = Object.keys(P).filter(sichtbar);
-  // 1. Jede Frage hat genau eine Stufe
+  // 1. Jede Frage hat genau eine Stufe, oder keine, wenn sie absichtlich nie gestellt wird
   ALLE.forEach(p => {
     const n = Object.keys(STUFEN).filter(k => STUFEN[k].f(p)).length;
-    const soll = ((AHN(p.a) || AHN(p.b)) && !(AHN(p.b) && P[p.a].kern)) ? 0 : 1;   // Fragen, in denen Ahnen fragen, werden nie gestellt
+    const soll = ((AHN(p.a) || AHN(p.b)) && !(AHN(p.b) && P[p.a].kern)) || (normal(p) && !P[p.a].kern && p.score < GRENZEN.schwerAb) ? 0 : 1;   // Nie gestellt: Ahnen fragen, oder zu nahe Beziehungen außerhalb der Kernfamilie
     if(n !== soll) fehler.push(`${N(p.b)} für ${N(p.a)}: in ${n} Stufen (erwartet ${soll})`);
   });
   // 2. Antworten: 4 verschiedene, richtige genau einmal dabei (jede Frage 5x gewürfelt)
@@ -2959,7 +2961,7 @@ function selbsttest(){
   }});
   // 2d. "Um die Ecke": Beschreibung passt auf genau eine Person, und zwar die richtige
   let ecken = 0;
-  ALLE.forEach(p => { const e = eckeBauen(p); if(e) ecken++; });
+  ALLE.forEach(p => { const e = stufeVon(p) && eckeBauen(p); if(e) ecken++; });
   // 3. Erklärung vorhanden
   ALLE.forEach(p => { if(!p.erkl || !p.erkl.length) fehler.push(`${N(p.b)} für ${N(p.a)}: keine Erklärung`); });
   // 4. Personen ohne jede Verbindung
@@ -2975,23 +2977,23 @@ function selbsttest(){
 function technik(){
   const z = Object.entries(STUFEN).map(([k,s]) => ({ s, n: ALLE.filter(s.f).length }));
   const ges = store.get("lq_gesehen", {});
-  const t = selbsttest();
+  const t = selbsttest(), gefragt = ALLE.filter(stufeVon).length;
   ansicht(`
     <button class="back" data-a="regeln">← Zurück zu den Spielregeln</button>
     <h2>So funktioniert das Quiz</h2>
 
     <div class="card rules">
       <h3>Woher die Fragen kommen</h3>
-      <p class="small">Das Spiel nimmt jede mögliche Zweierkombination aus dem Stammbaum und berechnet, wie die beiden verwandt sind. Jede Kombination mit einer Bezeichnung ist ein <b>Paar</b>. Gerade sind es <b>${zahl(ALLE.length)} Paare</b>.</p>
-      <p class="small">Jedes Paar lässt sich auf bis zu vier Arten abfragen:</p>
+      <p class="small">Das Spiel nimmt jede mögliche Zweierkombination aus dem Stammbaum und berechnet, wie die beiden verwandt sind. Jede Kombination mit einer Bezeichnung ist ein <b>Paar</b>. Gerade sind es <b>${zahl(ALLE.length)} Paare</b>. Davon kommen <b>${zahl(gefragt)}</b> in den Stufen vor.</p>
+      <p class="small">Jedes davon lässt sich auf bis zu vier Arten abfragen:</p>
       <ul class="list small">
-        <li><span>Was ist …?</span><span class="r">${zahl(ALLE.length)}</span></li>
-        <li><span>Wer ist …?</span><span class="r">${zahl(ALLE.length)}</span></li>
-        <li><span>Stimmt's? (wahre Behauptung)</span><span class="r">${zahl(ALLE.length)}</span></li>
+        <li><span>Was ist …?</span><span class="r">${zahl(gefragt)}</span></li>
+        <li><span>Wer ist …?</span><span class="r">${zahl(gefragt)}</span></li>
+        <li><span>Stimmt's? (wahre Behauptung)</span><span class="r">${zahl(gefragt)}</span></li>
         <li><span>Um die Ecke gedacht</span><span class="r">${zahl(t.ecken)}</span></li>
-        <li><span><b>Zusammen</b></span><span class="r"><b>${zahl(3 * ALLE.length + t.ecken)}</b></span></li>
+        <li><span><b>Zusammen</b></span><span class="r"><b>${zahl(3 * gefragt + t.ecken)}</b></span></li>
       </ul>
-      <p class="small">Dazu kommen die falschen Behauptungen bei „Stimmt's?“. Die falsche Bezeichnung wird jedes Mal neu ausgewürfelt, darum gibt es dafür keine feste Zahl. Insgesamt sind es also <b>über ${zahl(Math.floor((3 * ALLE.length + t.ecken) / 100) * 100)} verschiedene Fragen</b>. Tragt ihr neue Personen ein, kommen automatisch neue dazu.</p>
+      <p class="small">Dazu kommen die falschen Behauptungen bei „Stimmt's?“. Die falsche Bezeichnung wird jedes Mal neu ausgewürfelt, darum gibt es dafür keine feste Zahl. Insgesamt sind es also <b>über ${zahl(Math.floor((3 * gefragt + t.ecken) / 100) * 100)} verschiedene Fragen</b>. Tragt ihr neue Personen ein, kommen automatisch neue dazu.</p>
     </div>
 
     <div class="card rules">
@@ -3022,21 +3024,21 @@ function technik(){
         <li><span>Cousin 2. Grades, Gegenschwiegervater</span><span class="r">6</span></li>
         <li><span>Onkel 3. Grades und weiter</span><span class="r">7+</span></li>
       </ul>
-      <p class="small" style="margin-top:12px">Danach wird jedes Paar <b>genau einer</b> Stufe zugeordnet:</p>
+      <p class="small" style="margin-top:12px">Danach wird jedes Paar <b>höchstens einer</b> Stufe zugeordnet:</p>
       <ul class="list small">
         <li><span><b>Einfach</b><br><span class="muted">Fragende Person aus der Kernfamilie, Entfernung 1 bis ${GRENZEN.einfachBis}, nur Familienkreis</span></span><span class="r">${zahl(z[0].n)} Paare</span></li>
-        <li><span><b>Mittel</b><br><span class="muted">Entfernung 1 bis ${GRENZEN.mittelBis}, alles was nicht „Einfach“ ist, nur Familienkreis</span></span><span class="r">${zahl(z[1].n)} Paare</span></li>
-        <li><span><b>Schwer</b><br><span class="muted">Entfernung ${GRENZEN.mittelBis+1} bis ${GRENZEN.schwerBis}, nur Familienkreis</span></span><span class="r">${zahl(z[2].n)} Paare</span></li>
-        <li><span><b>Experte</b><br><span class="muted">Entfernung ab ${GRENZEN.schwerBis+1}, nur Familienkreis</span></span><span class="r">${zahl(z[3].n)} Paare</span></li>
+        <li><span><b>Mittel</b><br><span class="muted">Fragende Person aus der Kernfamilie, Entfernung ${GRENZEN.einfachBis+1} bis ${GRENZEN.schwerBis}, nur Familienkreis</span></span><span class="r">${zahl(z[1].n)} Paare</span></li>
+        <li><span><b>Schwer</b><br><span class="muted">Fragende Person außerhalb der Kernfamilie, Entfernung ${GRENZEN.schwerAb} bis ${GRENZEN.schwerBis}, nur Familienkreis</span></span><span class="r">${zahl(z[2].n)} Paare</span></li>
+        <li><span><b>Experte</b><br><span class="muted">Entfernung ab ${GRENZEN.schwerBis+1}, egal wer fragt, nur Familienkreis</span></span><span class="r">${zahl(z[3].n)} Paare</span></li>
         <li><span><b>Ahnen</b><br><span class="muted">Urgroßeltern, ältere Ahnen und alte Seitenzweige, gefragt aus Sicht der Kernfamilie</span></span><span class="r">${zahl(z[4].n)} Paare</span></li>
       </ul>
-      <p class="small muted" style="margin-top:8px">Darum kann „Vater“ auch in Mittel vorkommen: eine Frage wie „Was ist Werner für Tim?“ wird aus Tims Sicht gestellt, und Tim gehört nicht zur Kernfamilie.</p>
+      <p class="small muted" style="margin-top:8px">Sehr nahe Beziehungen wie „Vater“ oder „Ehefrau“ werden nur aus Sicht der Kernfamilie gefragt. Außerhalb davon wären sie für „Schwer“ zu leicht.</p>
     </div>
 
     <div class="card rules">
       <h3>Selbsttest</h3>
       <p class="small">${t.fehler.length ? `<b style="color:var(--bad)">${t.fehler.length} Fehler gefunden</b>` : `<b style="color:var(--ok)">✓ Alle ${zahl(ALLE.length)} Paare in allen Fragearten in Ordnung.</b>`}</p>
-      <p class="small muted">Geprüft wird: Jedes Paar gehört zu genau einer Stufe. Jedes Paar hat in jeder Frageart verschiedene Antworten, davon genau eine richtige. Falsche Behauptungen bei „Stimmt's?“ sind wirklich falsch. Jeder Weg bei „Um die Ecke gedacht“ passt auf genau eine Person. Jedes Paar hat eine Auflösung.</p>
+      <p class="small muted">Geprüft wird: Jedes Paar gehört zu höchstens einer Stufe. Jedes Paar hat in jeder Frageart verschiedene Antworten, davon genau eine richtige. Falsche Behauptungen bei „Stimmt's?“ sind wirklich falsch. Jeder Weg bei „Um die Ecke gedacht“ passt auf genau eine Person. Jedes Paar hat eine Auflösung.</p>
       ${t.fehler.length ? `<ul class="small">${t.fehler.slice(0,20).map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
       ${t.warn.length ? `<p class="small muted">Hinweise:</p><ul class="small muted">${t.warn.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
     </div>
